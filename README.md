@@ -1,16 +1,5 @@
 <div align="center">
-  <a href="https://github.com/nluthfi">
-    <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=18&duration=3000&pause=1000&color=7AA2F7&center=true&vCenter=true&width=540&lines=Computer+Science+Student;Exploring+Cyber+Security;Building+for+Web+Development" alt="Typing SVG" />
-  </a>
-</div>
-
----
-
-<div align="center">
-  <h3>About Me</h3>
-  <p>
-    I'm a Computer Science student at <strong>Universitas Pendidikan Indonesia (UPI)</strong>, currently exploring <strong>Cyber Security</strong> and <strong>Web Development</strong>.
-  </p>
+  <img src="https://raw.githubusercontent.com/nluthfi/nluthfi/refs/heads/main/assets/profile.svg" alt="animated ascii profile card" width="100%" />
 </div>
 
 ---
