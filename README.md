@@ -27,11 +27,7 @@
 
   <br /><br />
 
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nluthfi/nluthfi/pacman-output/pacman-contribution-graph-dark.svg?game=pacman" />
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/nluthfi/nluthfi/pacman-output/pacman-contribution-graph.svg?game=pacman" />
-    <img alt="Pacman contribution graph" src="https://raw.githubusercontent.com/nluthfi/nluthfi/pacman-output/pacman-contribution-graph.svg?game=pacman" width="100%" />
-  </picture>
+  <img src="https://www.gitskins.com/api/section/heatmap?username=nluthfi&theme=midnight&style=erased" width="100%" alt="Animated contribution Eraser visual" />
 </div>
 
 ---
