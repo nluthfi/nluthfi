@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
-Tokyo-Night-styled animated Contribution Eraser SVG generator.
-Fetches the user's last-year GitHub contribution calendar via GraphQL
-and renders a self-contained SVG where an animated eraser sweeps across
-the heatmap, erasing cells column-by-column before restoring them.
+Tokyo-Night-styled animated Contribution Eraser & Pencil Redraw SVG generator.
+Fetches the user's last-year GitHub contribution calendar via GraphQL and
+renders a self-contained SVG:
+  - Phase 1: An eraser sweeps along a wavy path across the 53x7 heatmap while
+    active cells dissolve into glowing dust (feTurbulence + feDisplacementMap).
+  - Phase 2: A wooden pencil sweeps across to redraw the contribution cells.
 
 Env vars:
   GITHUB_LOGIN   - GitHub username (default: nluthfi)
@@ -21,27 +23,22 @@ TOKEN = os.environ.get("GITHUB_TOKEN", "")
 OUT_PATH = os.environ.get("OUT_PATH", "assets/eraser.svg")
 
 # ---- Tokyo Night color scheme ----------------------------------------------
-BG_COLOR = "#1a1b27"
-CARD_BG = "#1f2335"
-BORDER_COLOR = "#292e42"
+BG_START = "#1a1b27"
+BG_END = "#13141f"
+PANEL_FILL = "rgba(13, 14, 23, 0.56)"
+BORDER_COLOR = "#7aa2f7"
 TITLE_COLOR = "#c0caf5"
-MUTED_COLOR = "#565f89"
-ACCENT_BLUE = "#7aa2f7"
-ACCENT_PURPLE = "#bb9af7"
-ACCENT_CYAN = "#7dcfff"
-ERASER_PINK = "#f7768e"
-ERASER_PINK_DARK = "#db4b68"
-ERASER_SLEEVE = "#7aa2f7"
-ERASER_SLEEVE_DARK = "#3d59a1"
+SUBTITLE_COLOR = "#a9b1d6"
+EMPTY_FILL = "#c0caf5"
+EMPTY_OPACITY = 0.07
 
-# 5-level heatmap ramp (0 = empty, 1..4 = increasing contributions)
-LEVEL_COLORS = [
-    "#24283b",  # level 0
-    "#2e3c64",  # level 1
-    "#4d69b8",  # level 2
-    "#7aa2f7",  # level 3
-    "#bb9af7",  # level 4
-]
+# Level 1..4 colors & opacities (Tokyo Night blue -> purple peak)
+LEVEL_STYLE = {
+    1: ("#7aa2f7", 0.34),
+    2: ("#7aa2f7", 0.55),
+    3: ("#7aa2f7", 0.78),
+    4: ("#bb9af7", 1.00),
+}
 
 LEVEL_MAP = {
     "NONE": 0,
@@ -51,7 +48,12 @@ LEVEL_MAP = {
     "FOURTH_QUARTILE": 4,
 }
 
-LOOP_SECONDS = 18.0
+DUR = 22.0
+ERASE_START = 0.095   # ~2.09s
+ERASE_END = 0.640     # ~14.08s
+DRAW_START = 0.720    # ~15.84s
+DRAW_END = 0.890      # ~19.58s
+NUM_BUCKETS = 12
 
 
 def fetch_contributions(login, token):
@@ -126,207 +128,271 @@ def _empty_weeks():
     return weeks
 
 
-def compute_summary(weeks):
-    all_days = [d for w in weeks for d in w]
-    active_days = sum(1 for d in all_days if d["count"] > 0)
-    best_day = max((d["count"] for d in all_days), default=0)
+def _eraser_body():
+    return '''<g transform="rotate(-22)"><g>
+        <ellipse cx="1" cy="17" rx="18" ry="4.5" fill="#000" opacity="0.34" filter="url(#tb)"/>
+        <rect x="-17" y="1" width="34" height="14" rx="4" fill="url(#fg)"/>
+        <rect x="-17" y="10" width="34" height="5" rx="2.5" fill="#a9b1d6" opacity="0.72"/>
+        <rect x="-17" y="-17" width="34" height="19" rx="5" fill="url(#eg)"/>
+        <path d="M-17,-12 a5,5 0 0 1 5,-5 h24 a5,5 0 0 1 5,5 z" fill="#ffffff" opacity="0.3"/>
+        <rect x="8" y="-17" width="9" height="19" rx="5" fill="#1a1b27" opacity="0.28"/>
+        <rect x="-13" y="-14" width="6" height="14" rx="3" fill="#ffffff" opacity="0.22"/>
+        <rect x="-17" y="0" width="34" height="2" fill="#1a1b27" opacity="0.35"/>
+        <animateTransform attributeName="transform" type="rotate" values="-3.2;3.2;-3.2" dur="0.85s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+      </g></g>'''
 
-    streak = 0
-    for d in reversed(all_days):
-        if d["count"] > 0:
-            streak += 1
-        elif streak == 0:
-            # Allow today to be 0 if yesterday was active
-            continue
-        else:
-            break
-    return active_days, best_day, streak
+
+def _pencil_body():
+    return '''<g transform="rotate(34)"><g>
+        <ellipse cx="2" cy="34" rx="7" ry="3" fill="#000" opacity="0.32" filter="url(#tb)"/>
+        <polygon points="-2.1,22 2.1,22 0,32" fill="url(#ld)"/>
+        <polygon points="-4.4,15 4.4,15 2.1,22 -2.1,22" fill="#f2e2c4"/>
+        <polygon points="-7,7 7,7 4.4,15 -4.4,15" fill="url(#wd)"/>
+        <polygon points="0.4,7 7,7 4.4,15 0.4,15" fill="#8a6134" opacity="0.34"/>
+        <rect x="-7" y="-30" width="4.6" height="37" fill="url(#bd)"/>
+        <rect x="-2.4" y="-30" width="4.6" height="37" fill="url(#bl)"/>
+        <rect x="2.2" y="-30" width="4.8" height="37" fill="url(#bm)"/>
+        <rect x="-1.6" y="-29" width="1.6" height="35" fill="#ffffff" opacity="0.34"/>
+        <rect x="-7" y="-38" width="14" height="9" rx="1.4" fill="url(#fr)"/>
+        <rect x="-7" y="-35.6" width="14" height="1.2" fill="#565f89" opacity="0.7"/>
+        <rect x="-7" y="-32.6" width="14" height="1.2" fill="#565f89" opacity="0.7"/>
+        <rect x="-6" y="-46" width="12" height="9" rx="3.6" fill="url(#pk)"/>
+        <rect x="-4.6" y="-45" width="3.4" height="6" rx="1.7" fill="#ffffff" opacity="0.28"/>
+        <circle cx="0" cy="31" r="5.5" fill="#bb9af7" opacity="0.35"/>
+        <circle cx="0" cy="31" r="2.2" fill="#7dcfff" opacity="0.85"/>
+        <animateTransform attributeName="transform" type="rotate" values="-2.6;2.6;-2.6" dur="0.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+      </g></g>'''
 
 
 def build_svg(login, total, weeks):
     W = 860
-    H = 228
-    CELL = 11.0
-    GAP = 3.5
-    STEP = CELL + GAP
-
+    H = 250
     num_weeks = max(1, len(weeks))
-    grid_w = num_weeks * STEP - GAP
-    grid_x = (W - grid_w) / 2.0
-    grid_y = 72.0
-    grid_h = 7 * STEP - GAP
 
-    active_days, best_day, streak = compute_summary(weeks)
+    # Grid geometry matching the 860x250 card layout
+    GRID_X = 46
+    GRID_Y = 96
+    STEP = 14
+    CELL = 11
 
-    # Month labels above the first week each month appears
-    month_labels = []
-    seen_month = None
-    for col, week in enumerate(weeks):
-        if not week:
-            continue
-        ym = week[0]["date"][:7]
-        if ym != seen_month:
-            seen_month = ym
-            # Avoid crowding the very last column
-            if col < num_weeks - 1:
-                dt = datetime.strptime(week[0]["date"], "%Y-%m-%d")
-                mx = grid_x + col * STEP
-                month_labels.append(
-                    f'<text x="{mx:.1f}" y="{grid_y - 10:.1f}" class="month">{dt.strftime("%b")}</text>'
-                )
+    # Dissolve displacement filters (one per horizontal bucket across the grid)
+    dissolve_filters = []
+    for b in range(NUM_BUCKETS):
+        frac = b / max(1, NUM_BUCKETS - 1)
+        t0 = ERASE_START + frac * (ERASE_END - ERASE_START)
+        t1 = min(ERASE_END + 0.04, t0 + 0.032)
+        t2 = min(ERASE_END + 0.06, t1 + 0.020)
+        t3 = min(DRAW_START - 0.01, t2 + 0.060)
+        seed = 3 + b * 7
+        dissolve_filters.append(
+            f'<filter id="d{b}" x="-70%" y="-70%" width="240%" height="240%">'
+            f'<feTurbulence type="fractalNoise" baseFrequency="1.20" numOctaves="4" seed="{seed}" result="n"/>'
+            f'<feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G" result="disp">'
+            f'<animate attributeName="scale" dur="{DUR:.0f}s" repeatCount="indefinite" '
+            f'keyTimes="0;{t0:.4f};{t1:.4f};{t2:.4f};{t3:.4f};1" values="0;0;20;20;0;0"/>'
+            f'</feDisplacementMap>'
+            f'<feGaussianBlur in="disp" stdDeviation="1.4" result="glow"/>'
+            f'<feMerge><feMergeNode in="glow"/><feMergeNode in="disp"/></feMerge>'
+            f'</filter>'
+        )
 
-    # Per-column keyframes: cells stay visible until eraser sweeps over col,
-    # fade out to 0.08 (erased), stay erased, then restore cleanly together.
-    sweep_start = 4.0
-    sweep_end = 68.0
-    restore_start = 82.0
-    restore_end = 92.0
-
-    col_keyframes = []
-    col_classes = []
-    base_cells = []
-    active_cols_svg = []
+    # Build base grid sockets and bucketed active cells
+    empty_rects = []
+    bucket_cells = [[] for _ in range(NUM_BUCKETS)]
 
     for col, week in enumerate(weeks):
-        x = grid_x + col * STEP
+        x = GRID_X + col * STEP
         frac = col / max(1, num_weeks - 1)
-        t_hit = sweep_start + frac * (sweep_end - sweep_start)
-        t_gone = min(sweep_end + 2.0, t_hit + 1.8)
-        t_res = restore_start + frac * (restore_end - restore_start)
-        t_back = min(98.0, t_res + 2.5)
+        b = min(NUM_BUCKETS - 1, int(frac * NUM_BUCKETS))
 
-        col_keyframes.append(
-            f"@keyframes c{col} {{ "
-            f"0%, {t_hit:.2f}% {{ opacity: 1; }} "
-            f"{t_gone:.2f}%, {t_res:.2f}% {{ opacity: 0; }} "
-            f"{t_back:.2f}%, 100% {{ opacity: 1; }} }}"
-        )
-        col_classes.append(f".col-{col} {{ animation: c{col} {LOOP_SECONDS:.1f}s linear infinite; }}")
+        # Erase timing & pencil redraw timing synced to column horizontal progress
+        te0 = ERASE_START + frac * (ERASE_END - ERASE_START)
+        te1 = min(ERASE_END + 0.03, te0 + 0.032)
+        td0 = DRAW_START + frac * (DRAW_END - DRAW_START)
+        td1 = min(0.95, td0 + 0.018)
 
-        col_active = []
         for row, day in enumerate(week):
-            y = grid_y + row * STEP
-            # Permanent empty slot underneath so erased cells leave the dark grid socket
-            base_cells.append(
-                f'<rect x="{x:.1f}" y="{y:.1f}" width="{CELL:.0f}" height="{CELL:.0f}" rx="2.5" fill="{LEVEL_COLORS[0]}" />'
+            y = GRID_Y + row * STEP
+            # Always render the dark socket underneath so erased cells leave the grid
+            empty_rects.append(
+                f'<rect x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="2.5" fill="{EMPTY_FILL}" fill-opacity="{EMPTY_OPACITY}"/>'
             )
-            if day["level"] > 0:
-                color = LEVEL_COLORS[day["level"]]
-                col_active.append(
-                    f'<rect x="{x:.1f}" y="{y:.1f}" width="{CELL:.0f}" height="{CELL:.0f}" rx="2.5" fill="{color}" />'
+            lvl = day["level"]
+            if lvl > 0:
+                fill, op = LEVEL_STYLE[lvl]
+                peak = min(1.0, op + 0.22)
+                bucket_cells[b].append(
+                    f'<rect x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="2.5" fill="{fill}" fill-opacity="{op:.2f}">'
+                    f'<animate attributeName="fill-opacity" dur="{DUR:.0f}s" repeatCount="indefinite" '
+                    f'keyTimes="0;{te0:.4f};{te1:.4f};{td0:.4f};{td1:.4f};0.9500;1" '
+                    f'values="{op:.2f};{op:.2f};0;0;{peak:.2f};{op:.2f};{op:.2f}"/>'
+                    f'</rect>'
                 )
 
-        if col_active:
-            active_cols_svg.append(
-                f'  <g class="col-{col}">\n    ' + "\n    ".join(col_active) + "\n  </g>"
-            )
+    active_groups = []
+    for b, cells in enumerate(bucket_cells):
+        if cells:
+            active_groups.append(f'<g filter="url(#d{b})">' + "".join(cells) + "</g>")
 
-    # Eraser motion: glides left-to-right across grid while scrubbing up & down
-    x_start = grid_x - 36
-    x_end = grid_x + grid_w + 18
-    y_top = grid_y + 6
-    y_bot = grid_y + grid_h - 32
-
-    scrub_steps = 16
-    eraser_stops = [
-        f"0% {{ transform: translate({x_start:.1f}px, {y_top:.1f}px) rotate(-18deg); opacity: 0; }}",
-        f"{sweep_start - 1.5:.2f}% {{ transform: translate({x_start:.1f}px, {y_top:.1f}px) rotate(-18deg); opacity: 1; }}",
-    ]
-    for i in range(scrub_steps + 1):
-        f = i / scrub_steps
-        pct = sweep_start + f * (sweep_end - sweep_start)
-        ex = grid_x + f * grid_w - 8
-        ey = y_top if i % 2 == 0 else y_bot
-        rot = -22 if i % 2 == 0 else -12
-        eraser_stops.append(
-            f"{pct:.2f}% {{ transform: translate({ex:.1f}px, {ey:.1f}px) rotate({rot}deg); opacity: 1; }}"
-        )
-    eraser_stops.extend([
-        f"{sweep_end + 3.0:.2f}% {{ transform: translate({x_end:.1f}px, {y_top:.1f}px) rotate(-18deg); opacity: 0; }}",
-        f"100% {{ transform: translate({x_start:.1f}px, {y_top:.1f}px) rotate(-18deg); opacity: 0; }}",
-    ])
-    eraser_kf = "@keyframes eraserSweep {\n      " + "\n      ".join(eraser_stops) + "\n    }"
-
-    # Legend swatches on top right
-    legend_x = W - 156
-    legend_y = 26
-    legend_rects = []
-    for i, c in enumerate(LEVEL_COLORS):
-        lx = legend_x + 32 + i * 14
-        legend_rects.append(
-            f'<rect x="{lx}" y="{legend_y - 9}" width="10" height="10" rx="2" fill="{c}" />'
+    # Looping opacity keyframes for eraser (with trailing ghost) and pencil
+    def vis_anim(t_in, t_out, peak=1.0):
+        t_in_pre = max(0.0, t_in - 0.008)
+        t_out_post = min(1.0, t_out + 0.008)
+        return (
+            f'<animate attributeName="opacity" dur="{DUR:.0f}s" repeatCount="indefinite" '
+            f'keyTimes="0;{t_in_pre:.4f};{t_in:.4f};{t_out:.4f};{t_out_post:.4f};1" '
+            f'values="0;0;{peak:.2f};{peak:.2f};0;0"/>'
         )
 
-    title_text = f"{login} / contribution-eraser"
-    total_text = f"{total:,} contributions in the last year"
+    total_label = f"{total:,} contributions in the last year"
 
-    return f'''<svg width="{W}" height="{H}" viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated contribution eraser for {xml_escape(login)}">
+    return f'''<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Animated contribution eraser for {xml_escape(login)}">
   <defs>
-    <filter id="eraserShadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#090a10" flood-opacity="0.65" />
+    {"".join(dissolve_filters)}
+    <filter id="tb" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.5"/>
     </filter>
-    <style>
-      .title {{ font-family: 'Courier New', monospace; font-size: 13px; font-weight: bold; fill: {TITLE_COLOR}; }}
-      .subtitle {{ font-family: 'Courier New', monospace; font-size: 11.5px; fill: {ACCENT_BLUE}; }}
-      .month {{ font-family: 'Courier New', monospace; font-size: 10px; fill: {MUTED_COLOR}; }}
-      .legend {{ font-family: 'Courier New', monospace; font-size: 10px; fill: {MUTED_COLOR}; }}
-      .stat-k {{ font-family: 'Courier New', monospace; font-size: 10.5px; fill: {MUTED_COLOR}; }}
-      .stat-v {{ font-family: 'Courier New', monospace; font-size: 10.5px; font-weight: bold; fill: {ACCENT_CYAN}; }}
-      .eraser {{ animation: eraserSweep {LOOP_SECONDS:.1f}s ease-in-out infinite; }}
-      {eraser_kf}
-      {" ".join(col_keyframes)}
-      {" ".join(col_classes)}
-      @media (prefers-reduced-motion: reduce) {{
-        .eraser {{ display: none; }}
-        {", ".join(f".col-{c}" for c in range(num_weeks))} {{ animation: none; opacity: 1; }}
-      }}
-    </style>
+    <filter id="trail" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="1.6"/>
+    </filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="{BG_START}"/>
+      <stop offset="100%" stop-color="{BG_END}"/>
+    </linearGradient>
+    <radialGradient id="orb0" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7aa2f7" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#7aa2f7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#bb9af7" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#bb9af7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7dcfff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#7dcfff" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Eraser gradients (Tokyo Night blue + bright sleeve) -->
+    <linearGradient id="eg" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0%" stop-color="#7dcfff"/>
+      <stop offset="45%" stop-color="#7aa2f7"/>
+      <stop offset="100%" stop-color="#3d59a1"/>
+    </linearGradient>
+    <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#c0caf5"/>
+    </linearGradient>
+    <!-- Pencil gradients -->
+    <linearGradient id="bl" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffd75e"/>
+      <stop offset="100%" stop-color="#e0af68"/>
+    </linearGradient>
+    <linearGradient id="bm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e0af68"/>
+      <stop offset="100%" stop-color="#b8830a"/>
+    </linearGradient>
+    <linearGradient id="bd" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9c6f08"/>
+      <stop offset="100%" stop-color="#d9a316"/>
+    </linearGradient>
+    <linearGradient id="wd" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f7e3c0"/>
+      <stop offset="100%" stop-color="#d9ac6c"/>
+    </linearGradient>
+    <linearGradient id="ld" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6b7280"/>
+      <stop offset="100%" stop-color="#1a1b27"/>
+    </linearGradient>
+    <linearGradient id="fr" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c0caf5"/>
+      <stop offset="45%" stop-color="#7f8aa6"/>
+      <stop offset="100%" stop-color="#565f89"/>
+    </linearGradient>
+    <linearGradient id="pk" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="#ffb3bd"/>
+      <stop offset="100%" stop-color="#f7768e"/>
+    </linearGradient>
+    <!-- Sweep paths -->
+    <path id="ep" d="M12.0,169.5 C179.0,70.0 252.9,177.5 326.8,155.5 C415.5,103.5 489.4,183.5 578.1,137.5 C666.8,99.5 740.7,173.5 819.0,139.5" fill="none"/>
+    <path id="mp" d="M16.0,113.5 C208.6,177.5 297.3,109.5 385.9,149.5 C504.2,179.5 622.4,113.5 815.0,151.5" fill="none"/>
   </defs>
 
-  <!-- Outer Tokyo Night container -->
-  <rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="12" fill="{BG_COLOR}" stroke="{BORDER_COLOR}" stroke-width="1" />
-  <rect x="24" y="48" width="{W - 48}" height="140" rx="10" fill="{CARD_BG}" stroke="{BORDER_COLOR}" stroke-width="1" />
+  <style>
+    .orb-a {{ animation: floatA 9s ease-in-out infinite; }}
+    .orb-b {{ animation: floatB 11s ease-in-out infinite 1.1s; }}
+    .orb-c {{ animation: floatC 13s ease-in-out infinite 0.6s; }}
+    @keyframes floatA {{ 0%, 100% {{ transform: translate(0, 0); }} 50% {{ transform: translate(16px, 10px); }} }}
+    @keyframes floatB {{ 0%, 100% {{ transform: translate(0, 0); }} 50% {{ transform: translate(-14px, 12px); }} }}
+    @keyframes floatC {{ 0%, 100% {{ transform: translate(0, 0); }} 50% {{ transform: translate(12px, -10px); }} }}
+  </style>
 
-  <!-- Header -->
-  <circle cx="34" cy="26" r="4" fill="{ACCENT_PURPLE}" />
-  <text x="46" y="30" class="title">{xml_escape(title_text)}</text>
-  <text x="300" y="30" class="subtitle">{xml_escape(total_text)}</text>
-
-  <!-- Legend -->
-  <text x="{legend_x}" y="{legend_y}" class="legend">Less</text>
-  {"".join(legend_rects)}
-  <text x="{legend_x + 106}" y="{legend_y}" class="legend">More</text>
-
-  <!-- Month labels -->
-  {"".join(month_labels)}
-
-  <!-- Base empty grid sockets -->
   <g>
-    {"".join(base_cells)}
+    <!-- Background & ambient Tokyo Night orbs -->
+    <rect width="{W}" height="{H}" rx="20" fill="url(#bg)"/>
+    <ellipse class="orb-a" cx="138" cy="45" rx="206" ry="115" fill="url(#orb0)"/>
+    <ellipse class="orb-b" cx="654" cy="55" rx="241" ry="105" fill="url(#orb1)"/>
+    <ellipse class="orb-c" cx="499" cy="220" rx="310" ry="85" fill="url(#orb2)"/>
+
+    <!-- Inner glass panel -->
+    <rect x="28" y="26" width="804" height="198" rx="20" fill="{PANEL_FILL}" stroke="{BORDER_COLOR}" stroke-opacity="0.48"/>
+
+    <!-- Header & legend -->
+    <text x="46" y="58" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="24" font-weight="800" letter-spacing="-0.4" fill="{TITLE_COLOR}">Contribution Activity</text>
+    <text x="48" y="80" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="13" font-weight="600" letter-spacing="0.4" fill="{SUBTITLE_COLOR}">{xml_escape(total_label)}</text>
+
+    <text x="648" y="68" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="11" fill="{SUBTITLE_COLOR}" text-anchor="end">Less</text>
+    <rect x="656" y="59" width="11" height="11" rx="2.5" fill="{EMPTY_FILL}" fill-opacity="{EMPTY_OPACITY}"/>
+    <rect x="671" y="59" width="11" height="11" rx="2.5" fill="#7aa2f7" fill-opacity="0.34"/>
+    <rect x="686" y="59" width="11" height="11" rx="2.5" fill="#7aa2f7" fill-opacity="0.55"/>
+    <rect x="701" y="59" width="11" height="11" rx="2.5" fill="#7aa2f7" fill-opacity="0.78"/>
+    <rect x="716" y="59" width="11" height="11" rx="2.5" fill="#bb9af7" fill-opacity="1"/>
+    <text x="735" y="68" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="11" fill="{SUBTITLE_COLOR}">More</text>
+
+    <!-- Base sockets -->
+    <g>{"".join(empty_rects)}</g>
+
+    <!-- Dissolving & redrawing active cells -->
+    {"".join(active_groups)}
+
+    <!-- Eraser ghost trail -->
+    <g opacity="0">
+      {vis_anim(ERASE_START + 0.008, ERASE_END + 0.008, peak=0.26)}
+      <g filter="url(#trail)">{_eraser_body()}</g>
+      <animateMotion dur="{DUR:.0f}s" repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;{ERASE_START + 0.008:.4f};{ERASE_END + 0.008:.4f};1">
+        <mpath href="#ep"/>
+      </animateMotion>
+    </g>
+
+    <!-- Eraser main -->
+    <g opacity="0">
+      {vis_anim(ERASE_START, ERASE_END, peak=1.0)}
+      {_eraser_body()}
+      <animateMotion dur="{DUR:.0f}s" repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;{ERASE_START:.4f};{ERASE_END:.4f};1">
+        <mpath href="#ep"/>
+      </animateMotion>
+    </g>
+
+    <!-- Pencil ghost trail -->
+    <g opacity="0">
+      {vis_anim(DRAW_START + 0.006, DRAW_END + 0.006, peak=0.24)}
+      <g filter="url(#trail)">{_pencil_body()}</g>
+      <animateMotion dur="{DUR:.0f}s" repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;{DRAW_START + 0.006:.4f};{DRAW_END + 0.006:.4f};1">
+        <mpath href="#mp"/>
+      </animateMotion>
+    </g>
+
+    <!-- Pencil main -->
+    <g opacity="0">
+      {vis_anim(DRAW_START, DRAW_END, peak=1.0)}
+      {_pencil_body()}
+      <animateMotion dur="{DUR:.0f}s" repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;{DRAW_START:.4f};{DRAW_END:.4f};1">
+        <mpath href="#mp"/>
+      </animateMotion>
+    </g>
+
+    <!-- Outer border -->
+    <rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="19.5" fill="none" stroke="{BORDER_COLOR}" stroke-opacity="0.62"/>
   </g>
-
-  <!-- Animated active contribution columns -->
-{chr(10).join(active_cols_svg)}
-
-  <!-- Animated Eraser -->
-  <g class="eraser" filter="url(#eraserShadow)">
-    <!-- Pink rubber tip -->
-    <rect x="0" y="0" width="22" height="32" rx="4" fill="{ERASER_PINK}" />
-    <rect x="0" y="25" width="22" height="7" rx="2" fill="{ERASER_PINK_DARK}" />
-    <!-- Blue sleeve -->
-    <rect x="16" y="0" width="26" height="32" rx="4" fill="{ERASER_SLEEVE}" />
-    <rect x="16" y="25" width="26" height="7" rx="2" fill="{ERASER_SLEEVE_DARK}" />
-    <!-- Highlight stripe -->
-    <rect x="20" y="5" width="18" height="3" rx="1.5" fill="{TITLE_COLOR}" opacity="0.45" />
-    <!-- Eraser crumb dots -->
-    <circle cx="-4" cy="28" r="2" fill="{ACCENT_PURPLE}" opacity="0.8" />
-    <circle cx="-8" cy="21" r="1.5" fill="{ACCENT_CYAN}" opacity="0.7" />
-    <circle cx="-3" cy="14" r="1.3" fill="{ERASER_PINK}" opacity="0.75" />
-  </g>
-
-  <!-- Footer stats -->
-  <text x="28" y="210" class="stat-k">ACTIVE DAYS: <tspan class="stat-v">{active_days}</tspan>   ·   BEST DAY: <tspan class="stat-v">{best_day}</tspan>   ·   STREAK: <tspan class="stat-v">{streak}d</tspan></text>
-  <text x="{W - 28}" y="210" text-anchor="end" class="stat-k">TOKYO NIGHT · ERASER</text>
 </svg>
 '''
 
