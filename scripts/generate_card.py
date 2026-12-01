@@ -26,7 +26,7 @@ OUT_PATH = os.environ.get("OUT_PATH", "assets/profile.svg")
 # Field list shown on the right, neofetch-style.
 # ---------------------------------------------------------------------------
 PROFILE_FIELDS = [
-    ("Role", "Computer Science student @ UPI"),
+    ("Role", "Computer Science student"),
     ("Focus", "Cyber Security & Web Development"),
     ("Location", "Bandung, ID"),
     ("Languages", "C, C++, Java, PHP, Python, Dart"),
