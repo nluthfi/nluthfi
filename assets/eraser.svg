@@ -50,7 +50,7 @@
   <!-- Header -->
   <circle cx="34" cy="26" r="4" fill="#bb9af7" />
   <text x="46" y="30" class="title">nluthfi / contribution-eraser</text>
-  <text x="300" y="30" class="subtitle">174 contributions in the last year</text>
+  <text x="300" y="30" class="subtitle">175 contributions in the last year</text>
 
   <!-- Legend -->
   <text x="704" y="26" class="legend">Less</text>
@@ -66,6 +66,9 @@
   </g>
 
   <!-- Animated active contribution columns -->
+  <g class="col-23">
+    <rect x="381.0" y="159.0" width="11" height="11" rx="2.5" fill="#2e3c64" />
+  </g>
   <g class="col-24">
     <rect x="395.5" y="72.0" width="11" height="11" rx="2.5" fill="#2e3c64" />
     <rect x="395.5" y="115.5" width="11" height="11" rx="2.5" fill="#2e3c64" />
@@ -92,11 +95,12 @@
     <rect x="685.5" y="86.5" width="11" height="11" rx="2.5" fill="#2e3c64" />
   </g>
   <g class="col-45">
-    <rect x="700.0" y="86.5" width="11" height="11" rx="2.5" fill="#7aa2f7" />
-    <rect x="700.0" y="159.0" width="11" height="11" rx="2.5" fill="#4d69b8" />
+    <rect x="700.0" y="72.0" width="11" height="11" rx="2.5" fill="#2e3c64" />
+    <rect x="700.0" y="86.5" width="11" height="11" rx="2.5" fill="#4d69b8" />
+    <rect x="700.0" y="159.0" width="11" height="11" rx="2.5" fill="#2e3c64" />
   </g>
   <g class="col-48">
-    <rect x="743.5" y="86.5" width="11" height="11" rx="2.5" fill="#4d69b8" />
+    <rect x="743.5" y="86.5" width="11" height="11" rx="2.5" fill="#2e3c64" />
   </g>
   <g class="col-49">
     <rect x="758.0" y="101.0" width="11" height="11" rx="2.5" fill="#2e3c64" />
@@ -106,7 +110,7 @@
   </g>
   <g class="col-51">
     <rect x="787.0" y="115.5" width="11" height="11" rx="2.5" fill="#4d69b8" />
-    <rect x="787.0" y="144.5" width="11" height="11" rx="2.5" fill="#bb9af7" />
+    <rect x="787.0" y="144.5" width="11" height="11" rx="2.5" fill="#7aa2f7" />
     <rect x="787.0" y="159.0" width="11" height="11" rx="2.5" fill="#bb9af7" />
   </g>
   <g class="col-52">
@@ -132,6 +136,6 @@
   </g>
 
   <!-- Footer stats -->
-  <text x="28" y="210" class="stat-k">ACTIVE DAYS: <tspan class="stat-v">24</tspan>   ·   BEST DAY: <tspan class="stat-v">24</tspan>   ·   STREAK: <tspan class="stat-v">5d</tspan></text>
+  <text x="28" y="210" class="stat-k">ACTIVE DAYS: <tspan class="stat-v">26</tspan>   ·   BEST DAY: <tspan class="stat-v">25</tspan>   ·   STREAK: <tspan class="stat-v">5d</tspan></text>
   <text x="832" y="210" text-anchor="end" class="stat-k">TOKYO NIGHT · ERASER</text>
 </svg>
