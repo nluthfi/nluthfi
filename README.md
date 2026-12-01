@@ -27,7 +27,7 @@
 
   <br /><br />
 
-  <img src="https://www.gitskins.com/api/section/heatmap?username=nluthfi&theme=midnight&style=erased" width="100%" alt="Animated contribution Eraser visual" />
+  <img src="https://raw.githubusercontent.com/nluthfi/nluthfi/refs/heads/main/assets/eraser.svg" width="100%" alt="Animated contribution Eraser visual" />
 </div>
 
 ---
