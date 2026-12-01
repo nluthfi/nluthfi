@@ -71,7 +71,7 @@
   <text x="416.0" y="94" class="header fadein" style="animation-delay:0.35s">nluthfi@github</text>
   <line x1="416.0" y1="104" x2="566.4" y2="104" class="rule" />
   
-      <text x="416.0" y="134" class="fieldline typewriter" style="animation-delay:0.50s"><tspan class="label">Role:</tspan> <tspan class="value">Computer Science student @ UPI</tspan></text>
+      <text x="416.0" y="134" class="fieldline typewriter" style="animation-delay:0.50s"><tspan class="label">Role:</tspan> <tspan class="value">Computer Science student</tspan></text>
       <text x="416.0" y="156" class="fieldline typewriter" style="animation-delay:0.56s"><tspan class="label">Focus:</tspan> <tspan class="value">Cyber Security &amp; Web Development</tspan></text>
       <text x="416.0" y="178" class="fieldline typewriter" style="animation-delay:0.62s"><tspan class="label">Location:</tspan> <tspan class="value">Bandung, ID</tspan></text>
       <text x="416.0" y="200" class="fieldline typewriter" style="animation-delay:0.68s"><tspan class="label">Languages:</tspan> <tspan class="value">C, C++, Java, PHP, Python, Dart</tspan></text>
@@ -84,7 +84,7 @@
       <text x="416.0" y="354" class="fieldline typewriter" style="animation-delay:1.10s"><tspan class="label">GitHub.Stars:</tspan> <tspan class="value">0</tspan></text>
       <text x="416.0" y="376" class="fieldline typewriter" style="animation-delay:1.16s"><tspan class="label">GitHub.Followers:</tspan> <tspan class="value">4</tspan></text>
       <text x="416.0" y="398" class="fieldline typewriter" style="animation-delay:1.22s"><tspan class="label">GitHub.Languages:</tspan> <tspan class="value">PHP, Java, Python, Dart</tspan></text>
-      <text x="416.0" y="420" class="fieldline typewriter" style="animation-delay:1.28s"><tspan class="label">GitHub.Contributions:</tspan> <tspan class="value">171</tspan></text>
+      <text x="416.0" y="420" class="fieldline typewriter" style="animation-delay:1.28s"><tspan class="label">GitHub.Contributions:</tspan> <tspan class="value">172</tspan></text>
   
       <rect x="416.0" y="456.0" width="20" height="20" rx="3" fill="#1a1b27" stroke="#292e42" stroke-width="1" class="swatch" style="animation-delay:1.34s" />
       <rect x="444.0" y="456.0" width="20" height="20" rx="3" fill="#f7768e" stroke="#292e42" stroke-width="1" class="swatch" style="animation-delay:1.39s" />
